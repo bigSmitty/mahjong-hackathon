@@ -9,3 +9,4 @@ __pycache__/
 # The real NMJL card is copyrighted: keep your typed-in copy out of any repo.
 cards/*
 !cards/README.md
+!cards/TEMPLATE.txt

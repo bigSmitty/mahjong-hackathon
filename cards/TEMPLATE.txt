@@ -1,0 +1,20 @@
+# Card template. Copy this file to cards/nmjl-2026.txt and type the card in below.
+# Everything in cards/ except this template and the README stays out of git: the real card is copyrighted.
+#
+# One printed line = one line here:
+#   section | value | X or C | pattern | or: other layout | opt: options | note: small print
+# Check your work at any time:   npm run card -- cards/nmjl-2026.txt
+# The notation is explained in CARD-GUIDE.md.
+# Lines starting with # are comments.
+
+card: nmjl-2026
+name: NMJL 2026 Card
+year: 2026
+source: user-supplied
+
+# Examples in the notation (invented hands from the engine's practice card, not real card lines).
+# Delete these once you've typed a few real lines.
+2026             | 30 | X | FF 2026g 2222r 6666b  | note: The year in one suit; kongs of 2s and 6s in the other two suits.
+Any Like Numbers | 25 | X | FFFF 111g 111r 1111b  | opt: slide
+Consecutive Run  | 30 | X | 111g 2222g 333g DDDDg | opt: slide dragon=matching
+Winds-Dragons    | 30 | X | NEWS DDDDr DDDDg FF   | opt: dragon=literal

@@ -3,6 +3,9 @@
 How a bot talks to the referee. Any language works: if it can read a line from stdin and print a line to
 stdout, it can play.
 
+For every message and field explained with annotated real examples, see
+[JSON-REFERENCE.md](JSON-REFERENCE.md).
+
 ## The basics
 
 - **The referee starts your program once per match** and keeps it running across all games. When the match
@@ -192,6 +195,9 @@ Moves the built-in player makes for you count toward your results. The results t
 ## Testing tips
 
 - **Play alone:** `--bot "Me=./mybot"` fills the other three seats with the built-in player.
+- **Watch the pipes:** `--step` opens the viewer paused before every decision. Press "Next bot move" to
+  jump to your bot's next answer, and open "Pipes" to see the exact JSON it received and sent, plus its
+  stderr.
 - **Same seed, same games:** `--seed` fixes every wall, so a game you watched go wrong can be replayed
   live after you fix the bot.
 - **Transcripts:** `--transcripts` saves exactly what your bot read to `logs/<run>/<name>.in.jsonl`.

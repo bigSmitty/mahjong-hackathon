@@ -13,6 +13,19 @@ export type Reply =
   | { ok: true; reply: Record<string, unknown>; ms: number }
   | { ok: false; reason: 'timeout' | 'crash' | 'badId'; detail: string; ms: number };
 
+/** Every line on the bot's pipes, for the viewer: to the bot, from it (JSON), non-JSON stdout, stderr. */
+export type PipeDir = 'to' | 'from' | 'noise' | 'stderr';
+export type PipeTap = (dir: PipeDir, line: string) => void;
+
+const isJsonObject = (line: string) => {
+  try {
+    const v = JSON.parse(line);
+    return v !== null && typeof v === 'object' && !Array.isArray(v);
+  } catch {
+    return false;
+  }
+};
+
 export class BotProcess {
   private child: ChildProcess;
   private lines: string[] = [];
@@ -27,7 +40,7 @@ export class BotProcess {
   noise = 0;
   noiseSamples: string[] = [];
 
-  constructor(readonly name: string, launch: Launch, logDir: string, transcripts: boolean) {
+  constructor(readonly name: string, launch: Launch, logDir: string, transcripts: boolean, private tap: PipeTap = () => {}) {
     const safe = name.replace(/[^\w.-]+/g, '_');
     // Append, so a bot restarted after a crash keeps one log.
     this.stderrLog = createWriteStream(join(logDir, `${safe}.stderr.log`), { flags: 'a' });
@@ -40,8 +53,10 @@ export class BotProcess {
       ? spawn(launch.file, { shell: true, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
       : spawn(launch.file, launch.args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     this.child.stderr!.pipe(this.stderrLog, { end: false });
+    createInterface({ input: this.child.stderr! }).on('line', (line) => this.tap('stderr', line));
     this.child.stdin!.on('error', () => {}); // writing to a bot that died: handled through 'close'
     createInterface({ input: this.child.stdout! }).on('line', (line) => {
+      this.tap(isJsonObject(line) ? 'from' : 'noise', line);
       this.lines.push(line);
       this.wake?.();
     });
@@ -82,6 +97,7 @@ export class BotProcess {
     if (this.exited) return { ok: false, reason: 'crash', detail: this.exitInfo, ms: 0 };
     const line = JSON.stringify(msg) + '\n';
     this.inLog?.write(line);
+    this.tap('to', line.slice(0, -1));
     this.child.stdin!.write(line);
     for (;;) {
       while (this.lines.length > 0) {

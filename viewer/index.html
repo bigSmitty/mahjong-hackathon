@@ -45,26 +45,35 @@
   body { margin: 0; background: var(--mat-deep); color: var(--chalk); font-family: var(--ui); font-size: 15px; line-height: 1.4; }
   button, select, input { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--win); outline-offset: 2px; }
+  [hidden] { display: none !important; }
 
-  .app { display: grid; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; }
+  .app { display: grid; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "table side" "controls side"; height: 100vh; }
+  /* With the pipes panel open, the table shares the left column with it. */
+  .app.pipes-on { --tile: clamp(20px, calc((100vw - 780px) / 17), 27px); grid-template-rows: auto minmax(0, 1.3fr) minmax(0, 1fr) auto; grid-template-areas: "top top" "table side" "pipes side" "controls side"; }
 
   /* ---------- header ---------- */
-  .top { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 18px; padding: 12px 22px; border-bottom: 1px solid var(--mat-line); }
-  .brand { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: 0.01em; margin: 0; }
+  .top { grid-area: top; display: flex; align-items: center; gap: 18px; padding: 12px 22px; border-bottom: 1px solid var(--mat-line); }
+  .brand { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: 0.01em; margin: 0; white-space: nowrap; }
   .where { color: var(--muted); }
   .where strong { color: var(--chalk); font-weight: 700; }
+  .where { white-space: nowrap; }
+  .where .card-name { margin-left: 10px; }
+  /* While the match controls are showing, the card name makes room for them. */
+  @media (max-width: 1500px) { .top:has(.match:not([hidden])) .card-name { display: none; } }
   .status { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); }
   .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
   .status.live .dot { background: #6fd39b; box-shadow: 0 0 0 3px rgba(111, 211, 155, 0.18); }
   .status.live { color: var(--chalk); }
 
   /* ---------- the table ---------- */
-  .table { grid-column: 1; grid-row: 2; overflow: auto; padding: 18px 22px; background: radial-gradient(ellipse at 50% 45%, #45334c 0%, var(--mat) 55%, #33263a 100%); }
+  .table { grid-area: table; overflow: auto; padding: 18px 22px; background: radial-gradient(ellipse at 50% 45%, #45334c 0%, var(--mat) 55%, #33263a 100%); }
   .felt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 1.7fr) minmax(0, 1fr); grid-template-rows: auto minmax(220px, 1fr) auto; grid-template-areas: "top top top" "left center right" "bottom bottom bottom"; gap: 18px 22px; min-height: 100%; }
   .pos-0 { grid-area: bottom; justify-self: center; }
   .pos-1 { grid-area: right; align-self: center; }
   .pos-2 { grid-area: top; justify-self: center; }
   .pos-3 { grid-area: left; align-self: center; }
+  .app.pipes-on .felt { gap: 10px 18px; grid-template-rows: auto minmax(130px, 1fr) auto; }
+  .app.pipes-on .table { padding: 12px 18px; }
   .center { grid-area: center; position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: rgba(20, 12, 24, 0.28); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04); }
 
   .seat { --seat: var(--faint); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -136,7 +145,7 @@
   @keyframes reveal { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
 
   /* ---------- sidebar ---------- */
-  .side { grid-column: 2; grid-row: 2 / 4; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--mat-line); background: var(--mat-deep); }
+  .side { grid-area: side; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--mat-line); background: var(--mat-deep); }
   .side section { padding: 14px 18px; border-bottom: 1px solid var(--mat-line); }
   .side h2 { font-family: var(--display); font-weight: 700; font-size: 18px; margin: 0 0 8px; }
   .side h2 small { font-family: var(--ui); font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 6px; }
@@ -161,9 +170,55 @@
   .plays li .chip.none { background: transparent; }
   .plays .who { font-weight: 700; color: var(--chalk); }
 
+
+  /* ---------- pipes: every line between the referee and the bots ---------- */
+  .pipes { grid-area: pipes; display: none; min-height: 0; flex-direction: column; border-top: 1px solid var(--mat-line); background: #1f1724; }
+  .app.pipes-on .pipes { display: flex; }
+  .pipes-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--mat-line); }
+  .pipes-bar h2 { font-family: var(--display); font-weight: 700; font-size: 17px; margin: 0 8px 0 0; }
+  .chipbtn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--mat-line); background: none; color: var(--muted); cursor: pointer; font-size: 13px; }
+  .chipbtn[aria-pressed="true"] { color: var(--chalk); background: #33263a; border-color: #5c4866; }
+  .chipbtn .chip { width: 8px; height: 8px; border-radius: 2px; }
+  .pipes-hint { margin-left: auto; color: var(--faint); font-size: 13px; }
+  .pipes-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(250px, 38%) minmax(0, 1fr); }
+  .plist { list-style: none; margin: 0; padding: 4px 0; overflow: auto; border-right: 1px solid var(--mat-line); font-size: 13px; }
+  .plist button { width: 100%; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; padding: 3px 12px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--muted); }
+  .plist button:hover { background: rgba(255, 255, 255, 0.04); }
+  .plist li.cur button { color: var(--chalk); background: rgba(240, 195, 90, 0.07); }
+  .plist li.sel button { background: rgba(255, 255, 255, 0.1); color: var(--chalk); }
+  .plist .arrow { font-weight: 700; text-align: center; }
+  .plist .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plist .id { color: var(--faint); font-variant-numeric: tabular-nums; }
+  .plist .d-stderr .what, .plist .d-noise .what { font-style: italic; }
+  .plist .d-note .what, .plist .d-noise .what { color: var(--loss); }
+  .plist .d-retry .what { color: var(--loss); }
+  .plist .sep { padding: 6px 12px 2px; color: var(--faint); font-size: 12px; }
+  .pdetail { overflow: auto; padding: 10px 16px 14px; }
+  .pdetail .empty { margin: 30px auto; }
+  .msg { margin-bottom: 14px; }
+  .msg header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
+  .msg header strong { color: var(--chalk); }
+  .msg header .size { color: var(--faint); }
+  .msg header button { white-space: nowrap; margin-left: auto; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--mat-line); background: #33263a; cursor: pointer; font-size: 12px; }
+  pre.json { margin: 0; padding: 10px 12px; border-radius: 8px; background: #160f1a; font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; white-space: pre-wrap; word-break: break-word; color: #cdbfd2; }
+  .json .k { color: #c7b2ef; } .json .s { color: #f3d9a0; } .json .n { color: #8fdcb4; } .json .b { color: #ec9cb0; } .json .more { color: var(--faint); font-style: italic; }
+  pre.raw { color: var(--muted); }
+  .exchange { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr); gap: 14px; align-items: start; }
+  .exchange > div:last-child { position: sticky; top: 0; }
+  .msg.waiting { color: var(--muted); padding-top: 26px; }
+
+  /* ---------- match controls (step mode) ---------- */
+  .match { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .match:not([hidden]) + .status { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--mat-line); }
+  .match[hidden] { display: none; }
+  .match .state { color: var(--muted); font-size: 14px; text-align: right; line-height: 1.25; max-width: 40ch; }
+  .match .state strong { color: var(--chalk); }
+  .btn.next { background: var(--win); color: #2b1d12; border-color: var(--win); font-weight: 700; }
+  .btn.next:hover { background: #f6cf72; }
+
   /* ---------- controls ---------- */
-  .controls { grid-column: 1; grid-row: 3; display: flex; align-items: center; gap: 10px; padding: 10px 22px; border-top: 1px solid var(--mat-line); background: var(--mat-deep); flex-wrap: wrap; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 34px; padding: 0 10px; border: 1px solid var(--mat-line); border-radius: 8px; background: #33263a; cursor: pointer; }
+  .controls { grid-area: controls; display: flex; align-items: center; gap: 10px; padding: 10px 22px; border-top: 1px solid var(--mat-line); background: var(--mat-deep); flex-wrap: wrap; }
+  .btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 34px; padding: 0 10px; border: 1px solid var(--mat-line); border-radius: 8px; background: #33263a; cursor: pointer; }
   .btn:hover { background: #3f3047; }
   .btn svg { width: 16px; height: 16px; fill: currentColor; }
   .btn.play { min-width: 44px; background: var(--chalk); color: var(--mat-deep); border-color: var(--chalk); }
@@ -194,7 +249,9 @@
   }
   @media (max-width: 860px) {
     :root { --tile: 26px; }
-    .app { display: block; height: auto; }
+    .app, .app.pipes-on { display: block; height: auto; }
+    .pipes-body { grid-template-columns: 1fr; }
+    .plist { max-height: 40vh; border-right: 0; }
     .top { flex-wrap: wrap; row-gap: 4px; }
     .brand { font-size: 19px; }
     .felt { grid-template-columns: 1fr; grid-template-areas: "top" "left" "center" "right" "bottom"; }
@@ -214,10 +271,29 @@
   <header class="top">
     <h1 class="brand">Mah Jongg showdown</h1>
     <div class="where" id="where">Connecting to the referee…</div>
+    <div class="match" id="match" hidden>
+      <span class="state" id="matchState"></span>
+      <button class="btn next" id="stepBtn" title="Let the match make one move, then pause (N)">Next move</button>
+      <button class="btn" id="stepBotBtn" title="Run until a program bot (not a built-in player) has answered, then pause (B)">Next bot move</button>
+      <button class="btn" id="runBtn" title="Pause or resume the match (M)">Pause match</button>
+    </div>
     <div class="status" id="status"><span class="dot"></span><span id="statusText">Offline</span></div>
   </header>
 
   <main class="table" id="table" aria-live="off"></main>
+
+  <section class="pipes" id="pipes" aria-label="Pipes between the referee and the bots">
+    <div class="pipes-bar">
+      <h2>Pipes</h2>
+      <span id="pipeFilters"></span>
+      <button class="chipbtn" id="pipeStderr" aria-pressed="true" title="Show what bots print to stderr">stderr</button>
+      <span class="pipes-hint" id="pipesHint"></span>
+    </div>
+    <div class="pipes-body">
+      <ol class="plist" id="plist"></ol>
+      <div class="pdetail" id="pdetail"></div>
+    </div>
+  </section>
 
   <aside class="side">
     <section>
@@ -248,6 +324,7 @@
     </select>
     <label class="check"><input type="checkbox" id="hands" checked> Show hands</label>
     <button class="btn" id="follow" aria-pressed="true" title="Jump to the game being played now (L)">Follow live</button>
+    <button class="btn" id="pipesBtn" aria-pressed="false" title="Show the JSON on every bot's pipe (J)">Pipes</button>
   </footer>
 </div>
 
@@ -264,7 +341,11 @@ const BASE_MS = 900;
 const S = {
   match: null, games: [], liveGame: null, liveFrames: [], cache: new Map(), finished: null,
   game: null, frames: [], i: 0, playing: false, follow: true, showHands: true, speed: 1, timer: null, connected: false,
+  // pipes: every line between the referee and the program bots
+  livePipes: [], pendingPipes: [], pipes: null, showPipes: false, hiddenBots: new Set(), showStderr: true, selK: null,
+  control: { mode: 'run', waiting: null },
 };
+try { S.showPipes = localStorage.getItem('mj-pipes') === '1'; } catch { /* storage unavailable */ }
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -471,7 +552,7 @@ function renderSidebar() {
 function renderHeader() {
   const m = meta(S.game);
   const total = S.match ? S.match.totalGames : 0;
-  $('where').innerHTML = m ? `<strong>Game ${m.game}</strong> of ${total} <span style="margin-left:10px">${esc(S.match.card)}</span>` : (S.match ? esc(S.match.card) : 'Connecting to the referee…');
+  $('where').innerHTML = m ? `<strong>Game ${m.game}</strong> of ${total} <span class="card-name">${esc(S.match.card)}</span>` : (S.match ? esc(S.match.card) : 'Connecting to the referee…');
   const live = S.connected && S.match && S.match.live && !S.finished;
   $('status').className = 'status' + (live ? ' live' : '');
   $('statusText').textContent = !S.connected ? 'Offline' : live ? (S.liveGame ? 'Live' : 'Live, between games') : 'Replays';
@@ -498,29 +579,218 @@ function render() {
   renderPlays();
   renderSidebar();
   renderControls();
+  renderMatch();
+  renderPipes();
+}
+
+// ------------------------------------------------------------------ match controls (pause / step)
+function matchLive() { return S.connected && S.match && S.match.live && !S.finished; }
+
+function nextUpText(w) {
+  const who = w.names.map((n) => `<strong>${esc(n)}</strong>`);
+  switch (w.phase) {
+    case 'charleston': return 'Next: the Charleston pass';
+    case 'vote': return 'Next: the vote on a second Charleston';
+    case 'courtesyOffer': return 'Next: courtesy pass offers';
+    case 'courtesyPass': return 'Next: the courtesy pass';
+    case 'turn': return `Next: ${who[0]}’s turn`;
+    case 'callWindow': return `Next: ${who.join(', ')} decide${who.length === 1 ? 's' : ''} on the discard`;
+  }
+  return `Next: ${who.join(', ')}`;
+}
+
+function renderMatch() {
+  const box = $('match');
+  box.hidden = !matchLive();
+  if (box.hidden) return;
+  const c = S.control;
+  const paused = c.mode === 'paused';
+  $('matchState').innerHTML = !paused ? 'Match running' : c.waiting ? `Paused. ${nextUpText(c.waiting)}` : 'Pausing after this move…';
+  $('runBtn').textContent = paused ? 'Run match' : 'Pause match';
+  $('stepBtn').classList.toggle('next', paused);
+}
+
+async function control(cmd) {
+  if (!matchLive()) return;
+  if (cmd === 'step' || cmd === 'stepBot') {
+    // Stepping means watching the result: follow the live game.
+    S.follow = true;
+    setPlaying(false);
+    if (S.liveGame && S.game !== S.liveGame) await selectGame(S.liveGame, 'end');
+    else if (S.liveGame) goto(S.liveFrames.length - 1);
+  }
+  try { await fetch('/api/control', { method: 'POST', body: JSON.stringify({ cmd }) }); } catch { /* offline */ }
+}
+
+// ------------------------------------------------------------------ pipes
+const PHASE_SHORT = { charleston: 'Charleston', vote: 'vote', courtesyOffer: 'courtesy offer', courtesy: 'courtesy pass', turn: 'turn', call: 'call' };
+
+function parsed(e) {
+  if (e._j === undefined) { try { e._j = JSON.parse(e.text); } catch { e._j = null; } }
+  return e._j;
+}
+
+/** One line in the list: arrow, a short description, and the message id. */
+function describeEntry(e) {
+  const j = (e.dir === 'to' || e.dir === 'from') ? parsed(e) : null;
+  const bot = `<b style="color:${colorOf(e.bot)}">${esc(e.bot)}</b>`;
+  if (e.dir === 'to' && j) {
+    let what = j.type;
+    if (j.type === 'hello') what = `hello (card: ${j.card?.targets?.length ?? '?'} hands)`;
+    else if (j.type === 'decide') what = `decide: ${PHASE_SHORT[j.phase] || j.phase}${j.phase === 'call' ? ' ' + j.tile : ''}`;
+    else if (j.type === 'retry') what = `retry: ${j.reason}`;
+    else if (j.type === 'gameOver') what = `gameOver: ${j.result?.type}`;
+    return { arrow: '→', html: `${bot} ${esc(what)}`, id: j.id, cls: j.type === 'retry' ? 'd-retry' : 'd-to', title: 'Referee to bot' };
+  }
+  if (e.dir === 'from' && j) {
+    let what = j.action || (j.name !== undefined ? `name "${j.name}"` : 'ok');
+    if (j.tile) what += ' ' + j.tile;
+    if (Array.isArray(j.tiles)) what += ' ' + j.tiles.join(' ');
+    if (j.action === 'vote') what += j.continue ? ' yes' : ' no';
+    if (j.action === 'courtesyOffer') what += ' ' + j.count;
+    return { arrow: '←', html: `${bot} ${esc(what)}`, id: j.id, cls: 'd-from', title: 'Bot to referee' };
+  }
+  if (e.dir === 'stderr') return { arrow: '✎', html: `${bot} <span>${esc(e.text)}</span>`, cls: 'd-stderr', title: 'Bot stderr (debug output)' };
+  if (e.dir === 'noise') return { arrow: '!', html: `${bot} stdout, not JSON: ${esc(e.text)}`, cls: 'd-noise', title: 'A line on stdout that isn’t JSON: debug prints belong on stderr' };
+  return { arrow: '!', html: `${bot} ${esc(e.text)}`, cls: 'd-note', title: 'Note from the referee' };
+}
+
+/** Pretty JSON with colors. Big arrays (the card in hello) are shortened; Copy always gives the full line. */
+function pj(v, ind = 0) {
+  const pad = '  '.repeat(ind), pad1 = '  '.repeat(ind + 1);
+  if (v === null) return '<span class="b">null</span>';
+  if (typeof v === 'string') return `<span class="s">${esc(JSON.stringify(v))}</span>`;
+  if (typeof v === 'number') return `<span class="n">${v}</span>`;
+  if (typeof v === 'boolean') return `<span class="b">${v}</span>`;
+  const flat = JSON.stringify(v);
+  const key = (k) => `<span class="k">${esc(JSON.stringify(k))}</span>`;
+  if (Array.isArray(v)) {
+    if (v.length === 0) return '[]';
+    if (flat.length <= 76 || v.every((x) => x === null || typeof x !== 'object')) return '[' + v.map((x) => pj(x, ind + 1)).join(', ') + ']';
+    let items = v, more = 0;
+    if (v.length > 12 && flat.length > 6000) { items = v.slice(0, 3); more = v.length - 3; }
+    // Small objects (floor entries, events) share lines.
+    if (items.every((x) => x && typeof x === 'object' && JSON.stringify(x).length <= 44)) {
+      const lines = []; let cur = [], len = 0;
+      for (const x of items) {
+        const w = JSON.stringify(x).length + 2;
+        if (cur.length && len + w > 96) { lines.push(cur); cur = []; len = 0; }
+        cur.push(pj(x, ind + 1)); len += w;
+      }
+      if (cur.length) lines.push(cur);
+      return '[\n' + lines.map((l) => pad1 + l.join(', ')).join(',\n') + (more ? `,\n${pad1}<span class="more">… ${more} more</span>` : '') + '\n' + pad + ']';
+    }
+    return '[\n' + items.map((x) => pad1 + pj(x, ind + 1)).join(',\n') + (more ? `,\n${pad1}<span class="more">… ${more} more (Copy gives the whole message)</span>` : '') + '\n' + pad + ']';
+  }
+  const keys = Object.keys(v);
+  if (keys.length === 0) return '{}';
+  if (flat.length <= 76) return '{ ' + keys.map((k) => `${key(k)}: ${pj(v[k], ind + 1)}`).join(', ') + ' }';
+  return '{\n' + keys.map((k) => `${pad1}${key(k)}: ${pj(v[k], ind + 1)}`).join(',\n') + '\n' + pad + '}';
+}
+
+function copyText(text, btn) {
+  const done = () => { const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => (btn.textContent = t), 1200); };
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, () => {}); return; }
+  const ta = document.createElement('textarea'); // fallback for plain http on another machine
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch { /* nothing */ }
+  ta.remove();
+}
+
+function visiblePipes() {
+  if (!S.pipes) return [];
+  const atEnd = S.i >= S.frames.length - 1; // at the latest move, show what's in flight too
+  return S.pipes.filter((e) => (e.f < S.i || atEnd) && !S.hiddenBots.has(e.bot) && (S.showStderr || e.dir !== 'stderr'));
+}
+
+function renderPipes() {
+  $('pipesBtn').setAttribute('aria-pressed', String(S.showPipes));
+  document.querySelector('.app').classList.toggle('pipes-on', S.showPipes);
+  if (!S.showPipes) return;
+  const all = S.pipes || [];
+  const bots = [...new Set(all.map((e) => e.bot))];
+  $('pipeFilters').innerHTML = bots.map((b) =>
+    `<button class="chipbtn" data-bot="${esc(b)}" aria-pressed="${!S.hiddenBots.has(b)}"><span class="chip" style="background:${colorOf(b)}"></span>${esc(b)}</button>`).join(' ');
+  $('pipeStderr').setAttribute('aria-pressed', String(S.showStderr));
+
+  const list = $('plist'), detail = $('pdetail');
+  if (S.pipes === null) {
+    $('pipesHint').textContent = '';
+    list.innerHTML = '';
+    detail.innerHTML = '<div class="empty"><strong>No pipe log</strong>This game was saved before the viewer recorded pipes.</div>';
+    return;
+  }
+  if (all.length === 0) {
+    $('pipesHint').textContent = '';
+    list.innerHTML = '';
+    detail.innerHTML = '<div class="empty"><strong>No pipe traffic</strong>Built-in players run inside the referee, so only program bots have pipes.</div>';
+    return;
+  }
+  const vis = visiblePipes();
+  const curF = vis.reduce((m, e) => Math.max(m, e.f), -Infinity);
+  $('pipesHint').textContent = `${vis.length} line${vis.length === 1 ? '' : 's'} up to this move`;
+
+  // Which exchange to show: the one clicked, or the latest one.
+  let sel = S.selK !== null ? vis.find((e) => e.k === S.selK) : null;
+  if (!sel) sel = [...vis].reverse().find((e) => e.f === curF && (e.dir === 'from' || e.dir === 'to')) || vis[vis.length - 1] || null;
+  const selId = sel && (sel.dir === 'to' || sel.dir === 'from') ? parsed(sel)?.id : undefined;
+  const inExchange = (e) => sel && e.bot === sel.bot && selId !== undefined && (e.dir === 'to' || e.dir === 'from') && parsed(e)?.id === selId;
+
+  const shown = vis.slice(-400);
+  list.innerHTML = (vis.length > shown.length ? `<li class="sep">${vis.length - shown.length} earlier lines not shown</li>` : '') +
+    shown.map((e) => {
+      const d = describeEntry(e);
+      const cls = [d.cls, e.f === curF ? 'cur' : '', (sel && e.k === sel.k) || inExchange(e) ? 'sel' : ''].join(' ');
+      return `<li class="${cls}"><button data-k="${e.k}" title="${d.title}"><span class="arrow">${d.arrow}</span><span class="what">${d.html}</span><span class="id">${d.id !== undefined ? '#' + d.id : ''}</span></button></li>`;
+    }).join('');
+  const selEl = list.querySelector('li.sel');
+  if (selEl) selEl.scrollIntoView({ block: 'nearest' });
+  else list.scrollTop = list.scrollHeight;
+
+  if (!sel) { detail.innerHTML = '<div class="empty">Nothing on the pipes yet at this move.</div>'; return; }
+  const parts = selId !== undefined ? vis.filter(inExchange) : [sel];
+  const box = (e) => {
+    const j = (e.dir === 'to' || e.dir === 'from') ? parsed(e) : null;
+    const head = e.dir === 'to' ? `Referee → <strong>${esc(e.bot)}</strong> (stdin)` : e.dir === 'from' ? `<strong>${esc(e.bot)}</strong> → referee (stdout)`
+      : e.dir === 'stderr' ? `<strong>${esc(e.bot)}</strong> stderr` : e.dir === 'noise' ? `<strong>${esc(e.bot)}</strong> stdout, not JSON` : `Referee note about <strong>${esc(e.bot)}</strong>`;
+    const size = new TextEncoder().encode(e.text).length;
+    const body = j ? `<pre class="json">${pj(j)}</pre>` : `<pre class="json raw">${esc(e.text)}</pre>`;
+    return `<div class="msg"><header><span>${head}</span><span class="size">${size.toLocaleString()} bytes</span>${j ? `<button data-copy="${e.k}" title="Copy the exact line, as sent">Copy line</button>` : ''}</header>${body}</div>`;
+  };
+  const sent = parts.filter((e) => e.dir === 'to'), answered = parts.filter((e) => e.dir === 'from');
+  detail.innerHTML = sent.length && answered.length
+    ? `<div class="exchange"><div>${sent.map(box).join('')}</div><div>${answered.map(box).join('')}</div></div>`
+    : sent.length && selId !== undefined && parts.length === sent.length
+      ? `<div class="exchange"><div>${sent.map(box).join('')}</div><div><div class="msg waiting">Waiting for ${esc(sel.bot)}’s reply…</div></div></div>`
+      : parts.map(box).join('');
 }
 
 // ------------------------------------------------------------------ navigation
 async function selectGame(n, where = 'start') {
-  let frames;
-  if (n === S.liveGame) frames = S.liveFrames;
-  else if (S.cache.has(n)) frames = S.cache.get(n);
+  let frames, pipes;
+  if (n === S.liveGame) { frames = S.liveFrames; pipes = S.livePipes; }
+  else if (S.cache.has(n)) ({ frames, pipes } = S.cache.get(n));
   else {
     try {
       const res = await fetch(`/api/games/${n}`);
       if (!res.ok) throw new Error(res.statusText);
-      frames = (await res.json()).frameList;
-      if (meta(n)?.status === 'done') S.cache.set(n, frames);
+      const g = await res.json();
+      frames = g.frameList;
+      pipes = g.pipes || null; // null: saved before pipe logging existed
+      if (meta(n)?.status === 'done') S.cache.set(n, { frames, pipes });
     } catch { return; }
   }
   S.game = n;
   S.frames = frames;
+  S.pipes = pipes;
+  S.selK = null;
   S.i = where === 'end' ? Math.max(0, frames.length - 1) : 0;
   render();
 }
 
 function goto(i) {
   S.i = Math.max(0, Math.min(S.frames.length - 1, i));
+  S.selK = null;
   render();
 }
 function manual() { // any hands-on navigation stops following the live game
@@ -568,6 +838,9 @@ function connect() {
     S.finished = d.finished;
     S.liveGame = d.live ? d.live.game : null;
     S.liveFrames = d.live ? d.live.frames : [];
+    S.livePipes = d.live ? d.live.pipes : [];
+    S.pendingPipes = d.pendingPipes || [];
+    S.control = d.control || { mode: 'run', waiting: null };
     const live = S.match.live && !S.finished;
     if (live && S.follow) {
       // Following a match in progress: the game being played, or (between games) the last result.
@@ -582,7 +855,9 @@ function connect() {
     S.games.push(m);
     S.liveGame = m.game;
     S.liveFrames = [];
-    if (S.follow) { S.game = m.game; S.frames = S.liveFrames; S.i = 0; }
+    S.livePipes = S.pendingPipes; // lines from between games (like a restarted bot's hello) belong to this one
+    S.pendingPipes = [];
+    if (S.follow) { S.game = m.game; S.frames = S.liveFrames; S.pipes = S.livePipes; S.i = 0; S.selK = null; }
     render();
   });
   es.addEventListener('frame', (ev) => {
@@ -598,9 +873,19 @@ function connect() {
     const { game, result } = JSON.parse(ev.data);
     const m = meta(game);
     if (m) { m.status = 'done'; m.result = result; m.frames = S.liveFrames.length; }
-    S.cache.set(game, S.liveFrames);
+    S.cache.set(game, { frames: S.liveFrames, pipes: S.livePipes });
     S.liveGame = null;
     render();
+  });
+  es.addEventListener('pipe', (ev) => {
+    const { game, entry } = JSON.parse(ev.data);
+    if (game === null) S.pendingPipes.push(entry);
+    else if (game === S.liveGame) S.livePipes.push(entry);
+    if (game === S.game && S.showPipes) renderPipes();
+  });
+  es.addEventListener('control', (ev) => {
+    S.control = JSON.parse(ev.data);
+    renderMatch();
   });
   es.addEventListener('match', (ev) => {
     S.finished = JSON.parse(ev.data);
@@ -621,6 +906,34 @@ $('scrub').oninput = (e) => { manual(); setPlaying(false); goto(Number(e.target.
 $('speed').onchange = (e) => { S.speed = Number(e.target.value); };
 $('hands').onchange = (e) => { S.showHands = e.target.checked; renderTable(); };
 $('follow').onclick = followLive;
+$('pipesBtn').onclick = () => {
+  S.showPipes = !S.showPipes;
+  try { localStorage.setItem('mj-pipes', S.showPipes ? '1' : '0'); } catch { /* storage unavailable */ }
+  renderPipes();
+};
+$('pipeFilters').onclick = (e) => {
+  const b = e.target.closest('button[data-bot]');
+  if (!b) return;
+  const name = b.dataset.bot;
+  if (S.hiddenBots.has(name)) S.hiddenBots.delete(name); else S.hiddenBots.add(name);
+  renderPipes();
+};
+$('pipeStderr').onclick = () => { S.showStderr = !S.showStderr; renderPipes(); };
+$('plist').onclick = (e) => {
+  const b = e.target.closest('button[data-k]');
+  if (!b) return;
+  S.selK = Number(b.dataset.k);
+  renderPipes();
+};
+$('pdetail').onclick = (e) => {
+  const b = e.target.closest('button[data-copy]');
+  if (!b) return;
+  const entry = (S.pipes || []).find((x) => x.k === Number(b.dataset.copy));
+  if (entry) copyText(entry.text, b);
+};
+$('stepBtn').onclick = () => control('step');
+$('stepBotBtn').onclick = () => control('stepBot');
+$('runBtn').onclick = () => control(S.control.mode === 'paused' ? 'run' : 'pause');
 $('games').onclick = (e) => {
   const b = e.target.closest('button[data-game]');
   if (!b) return;
@@ -641,6 +954,10 @@ document.addEventListener('keydown', (e) => {
   }
   else if (k === 'l' || k === 'L') followLive();
   else if (k === 'h' || k === 'H') $('hands').click();
+  else if (k === 'j' || k === 'J') $('pipesBtn').click();
+  else if (k === 'n' || k === 'N') control('step');
+  else if (k === 'b' || k === 'B') control('stepBot');
+  else if (k === 'm' || k === 'M') $('runBtn').click();
 });
 
 render();

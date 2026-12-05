@@ -1,7 +1,10 @@
 # Cards
 
-Put card files here (for example `nmjl-2026.txt`), typed in the engine's notation:
-`vendor/engine/docs/CARD-NOTATION.md`. Everything in this folder except this README is git-ignored,
-because the NMJL card is copyrighted: keep your typed-in copy private.
+Your typed-in cards live here, for example `nmjl-2026.txt`. Start from `TEMPLATE.txt` and follow
+[CARD-GUIDE.md](../CARD-GUIDE.md).
 
-Use one with `--card cards/nmjl-2026.txt`.
+Everything in this folder except this README and the template is git-ignored, because the NMJL card is
+copyrighted: keep your typed-in copy private.
+
+Check a card:   `npm run card -- cards/nmjl-2026.txt`
+Play with it:   `npx tsx referee/referee.ts --card cards/nmjl-2026.txt ...`

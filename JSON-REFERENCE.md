@@ -31,8 +31,9 @@ referee closes your stdin     end of the match                     bot exits
 Three rules cover every reply:
 
 1. **One line in, one line out.** Every message gets exactly one reply line.
-2. **Copy the `id`.** Each reply carries the `"id"` of the message it answers. Ids count up from 0 across
-   the whole match.
+2. **Copy the `id`.** Each reply carries the `"id"` of the message it answers. Your bot never makes up an
+   id: it copies the number from the message it just read (`reply["id"] = msg["id"]`). Ids count up from 0
+   across the match; a `retry` reuses the id of the `decide` it's about.
 3. **Field order doesn't matter, and the referee ignores fields it doesn't need.** `{"action":"pass","id":38}`
    is fine.
 
@@ -241,7 +242,8 @@ Reply with exactly `3 - blind` tiles from your hand (never jokers), plus `blind`
 ```
 
 The second reply passes your 1 Crak plus 2 of the tiles about to arrive from the right, unseen. `blind` can
-be left out when it's 0. On pass 0, East with a complete hand may reply `{"id":1,"action":"mahjong"}`.
+be left out when it's 0. On pass 0, East with a complete hand may instead reply `{"id":…,"action":"mahjong"}`,
+with that message's id.
 
 ### `vote`
 
@@ -295,24 +297,31 @@ Your turn. `source` says how it started:
 | `draw` | You just drew from the wall (the tile is in the latest `draw` event) | 14 in total |
 | `claim` | You just called a discard and exposed it | 14 in total; you must discard (or declare Mah Jongg) |
 
+This example combines all four kinds of option in one message, to show them together. A real message
+usually has only one or two.
+
 ```jsonc
-"legal": {
-  "discard": ["3B","5B","7B","J"],   // each kind of tile you could discard (jokers can be discarded)
-  "mahjong": true,                    // your 14 tiles make a hand on the card: declare it!
-  "jokerExchange": [                  // jokers you can take right now
-    { "tile": "5D", "owner": 1, "exposure": 0 }
-  ],
-  "amend": [0]                        // indexes of your own exposures you may still change (after a claim)
-}
+{ "type": "decide", "id": 177, "game": 1,
+  "phase": "turn",
+  "source": "claim",
+  "you": { "exposures": [ { "tiles": ["3C","3C","J"], "kind": "3C", "locked": false, "from": 1 } ], ... },
+  "legal": {
+    "discard": ["3B","5B","7B","5D","J"],  // each kind of tile you could discard (jokers can be discarded)
+    "mahjong": true,                        // your 14 tiles make a hand on the card: declare it!
+    "jokerExchange": [                      // jokers you can take right now
+      { "tile": "5D", "owner": 1, "exposure": 0 }
+    ],
+    "amend": [0]                            // your own exposures you may still change (right after a claim)
+  }, ... }
 ```
 
-Replies:
+Replies (each would be one possible answer to this message, so each carries its `"id":177`):
 
 ```json
-{"id":41,"action":"discard","tile":"3C"}
-{"id":639,"action":"mahjong"}
+{"id":177,"action":"discard","tile":"3B"}
+{"id":177,"action":"mahjong"}
 {"id":177,"action":"jokerExchange","tile":"5D","owner":1,"exposure":0}
-{"id":157,"action":"amend","exposure":0,"tiles":["3C","3C","3C","J"]}
+{"id":177,"action":"amend","exposure":0,"tiles":["3C","3C","3C","J"]}
 ```
 
 - **`jokerExchange`:** you give your `tile` and take a joker from `exposure` (index) of seat `owner`. You
@@ -340,11 +349,11 @@ Someone else just discarded. You get this on most discards, and usually the only
   }, ... }
 ```
 
-Replies:
+Replies (each would be one possible answer to this message, so each carries its `"id":301`):
 
 ```json
-{"id":38,"action":"pass"}
-{"id":39,"action":"call","tiles":["7D","J","J"]}
+{"id":301,"action":"pass"}
+{"id":301,"action":"call","tiles":["3B","J","J"]}
 {"id":301,"action":"mahjong"}
 ```
 

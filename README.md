@@ -78,6 +78,26 @@ npx tsx referee/referee.ts --bot "Sir=./bots/cpp/starter_bot" --bot "Alex=python
 - The viewer stays up after the match until you press Ctrl+C. Every game is saved, so you can browse a
   match later: `npm run viewer -- logs/<run>` (with no folder, it opens the newest one). To save games
   without watching, use `--replays`.
+### Debugging: pipes and step mode
+
+```
+npx tsx referee/referee.ts --bot "Me=./bots/cpp/starter_bot" --step
+```
+
+- **Step mode (`--step`)** pauses the match before every decision. **Next move** plays one round and pauses
+  again. **Next bot move** skips the built-in players and stops after your bot's next answer. **Run match**
+  goes back to normal speed, and **Pause match** stops it again. The pause happens *before* the referee
+  sends anything, so your bot's time limit never runs while you're looking. You can also pause any `--watch`
+  match from the viewer.
+- **Pipes** (button or `J`) opens a panel like a browser's network tab. It shows every line between the
+  referee and each program bot, in sync with the move on screen: requests, replies, retries, anything a bot
+  prints to stderr, and stray non-JSON stdout lines, which are flagged. Click a line to see the request and
+  your bot's reply side by side as formatted JSON. **Copy line** copies the exact line as it was sent, so
+  you can paste it into a file and feed it to your bot outside the referee. Built-in players run inside the referee, so they have no
+  pipes.
+- Keys: `N` next move, `B` next bot move, `M` pause/run the match, `J` pipes.
+- Pipe logs are saved with the replays, so `npm run viewer` shows them for finished matches too.
+
 - Other people on your network can watch too, at `http://<your computer's address>:8080/`. Change the
   port with `--port`. Windows may ask whether Node.js can accept connections: allow it on private networks
   if others should watch, or decline to keep the viewer to your own machine.
@@ -87,8 +107,9 @@ npx tsx referee/referee.ts --bot "Sir=./bots/cpp/starter_bot" --bot "Alex=python
 1. Copy a starter: `bots/cpp/starter_bot.cpp` (random legal moves) or `bots/python/starter_bot.py` (a naive
    "keep tiles that fit the most card hands" bot). Both already handle the protocol, retries, errors and
    logging. Replace the strategy.
-2. Any other language: read [PROTOCOL.md](PROTOCOL.md). The whole connection is a read-a-line,
-   print-a-line loop.
+2. Any other language: read [PROTOCOL.md](PROTOCOL.md) for how the connection works (a read-a-line,
+   print-a-line loop), and [JSON-REFERENCE.md](JSON-REFERENCE.md) for every message and field, with
+   annotated real examples and a reply cheat sheet.
 3. Test alone against built-in players: `--bot "Me=./mybot"`. Hard mode: add `--bot "Hard=builtin:3"`.
 4. Replay a saved transcript without the referee (see PROTOCOL.md): `./mybot < logs/<run>/Me.in.jsonl`.
    In PowerShell, `<` doesn't work; use `Get-Content logs\<run>\Me.in.jsonl | .\mybot.exe`, or run the
@@ -100,12 +121,12 @@ The default is the engine's invented practice card (12 lines, 113 concrete hands
 out of the box. The real NMJL card is copyrighted and changes every April, so it isn't included. To play
 with it:
 
-1. Buy the 2026 card.
-2. Type it into the engine's card notation: see `vendor/engine/docs/CARD-NOTATION.md`, and
-   `vendor/engine/src/engine/cards/practice.ts` for a worked example. Save it as `cards/nmjl-2026.txt`
-   (the `cards/` folder is git-ignored, so the card stays private).
-3. Run with `--card cards/nmjl-2026.txt`. The referee prints the number of concrete hands at startup, a
-   quick check that the card was typed in correctly.
+1. Copy `cards/TEMPLATE.txt` to `cards/nmjl-2026.txt` and type the card in, one line per printed line.
+   [CARD-GUIDE.md](CARD-GUIDE.md) walks through the notation with examples. The `cards/` folder is
+   git-ignored, so the card stays private.
+2. Check it: `npm run card -- cards/nmjl-2026.txt` lists every mistake at once, then shows an example hand
+   for each line to compare with the printed card.
+3. Play with it: add `--card cards/nmjl-2026.txt` to any match.
 
 Bots get the card in the `hello` message, so they work with any card without changes.
 
@@ -123,7 +144,11 @@ bots/cpp/              C++ starter (uses third_party/json.hpp, nlohmann/json, MI
 bots/python/           Python starter (standard library only)
 setup.mjs              one-time setup for every OS
 scripts/demo.mjs       npm run demo
-PROTOCOL.md            the message format: the one document every bot author needs
+PROTOCOL.md            how bots and the referee talk: rules of the conversation
+JSON-REFERENCE.md      every message and output file, field by field, with real examples
+CARD-GUIDE.md          typing the real card into a file, and checking it
+scripts/card-check.ts  npm run card: checks a card file and compares it line by line
+cards/TEMPLATE.txt     starting point for your card file
 vendor/engine/         the rules engine (fetched by setup.mjs, not part of this repo)
 ```
 

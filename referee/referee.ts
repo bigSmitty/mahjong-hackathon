@@ -49,6 +49,8 @@ const HELP = `Usage: npx tsx referee/referee.ts [options]
   --port N             Port for the viewer (default 8080).
   --no-open            With --watch: don't open a browser, just print the address.
   --replays            Save every game for the viewer without watching live.
+  --step               Watch in step mode: the match pauses before every decision until you press
+                       "Next move" (or "Next bot move") in the viewer. Implies --watch.
   --fast               Skip the engine's self-checks after every move.
   --quiet              Only print the final table.
 `;
@@ -70,6 +72,7 @@ interface Options {
   port: number;
   open: boolean;
   replays: boolean;
+  step: boolean;
 }
 
 function parseArgs(argv: string[]): Options {
@@ -93,6 +96,7 @@ function parseArgs(argv: string[]): Options {
     port: 8080,
     open: true,
     replays: false,
+    step: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
@@ -129,6 +133,7 @@ function parseArgs(argv: string[]): Options {
       case '--port': o.port = num(next()); break;
       case '--no-open': o.open = false; break;
       case '--replays': o.replays = true; break;
+      case '--step': o.step = true; o.watch = true; break;
       case '--help': case '-h': console.log(HELP); process.exit(0);
       default: fail(`Unknown option "${a}" (see --help)`);
     }
@@ -200,7 +205,8 @@ interface Ctx {
 async function main(): Promise<void> {
   const o = parseArgs(process.argv.slice(2));
   mkdirSync(o.logDir, { recursive: true });
-  const card = loadCard(o.cardFile ? readFileSync(o.cardFile, 'utf8') : PRACTICE_CARD_TEXT);
+  // (A byte-order mark from some Windows editors is stripped.)
+  const card = loadCard(o.cardFile ? readFileSync(o.cardFile, 'utf8').replace(/^﻿/, '') : PRACTICE_CARD_TEXT);
   const rules = makeRules({ safety: o.safety });
   const faultLog = join(o.logDir, 'faults.log');
   const ctx: Ctx = { o, card, rules, log: (line) => appendFileSync(faultLog, line + '\n') };
@@ -221,6 +227,26 @@ async function main(): Promise<void> {
     return { name: b.name, command: b.command, builtinLevel: level, launch: found, proc: null, crashed: null, nextId: 0, stats: newStats(), stand: null };
   });
 
+  // The viewer starts before the bots, so even their hello exchange shows up in its pipe log.
+  const totalGames = o.walls * 4;
+  let viewerUrl: string | null = null;
+  if (o.watch || o.replays) {
+    const pace = o.pace ?? (o.watch ? 250 : 0);
+    o.pace = pace;
+    ctx.spectator = new Spectator({ bots: entrants.map((e) => e.name), totalGames, card: card.name, pace, live: o.watch }, join(o.logDir, 'replays'), o.step);
+    if (o.watch) {
+      viewerUrl = await ctx.spectator.listen(o.port);
+      console.log(
+        o.step
+          ? `Watch at ${viewerUrl}  (step mode: the match waits for "Next move" in the viewer)`
+          : `Watch at ${viewerUrl}  (${pace} ms between moves; change with --pace)`,
+      );
+      if (o.step) ctx.spectator.onFirstWait = () => console.log('Paused before the first move. Press "Next move" in the viewer.');
+      if (o.open) openBrowser(viewerUrl);
+      if (!o.step) await sleep(2000); // give the browser a moment to connect before game 1 starts
+    }
+  }
+
   await Promise.all(entrants.map((e) => (e.builtinLevel === null ? launch(ctx, e, say) : undefined)));
   const broken = entrants.filter((e) => e.crashed);
   if (broken.length > 0) {
@@ -232,18 +258,6 @@ async function main(): Promise<void> {
     );
   }
 
-  const totalGames = o.walls * 4;
-  if (o.watch || o.replays) {
-    const pace = o.pace ?? (o.watch ? 250 : 0);
-    o.pace = pace;
-    ctx.spectator = new Spectator({ bots: entrants.map((e) => e.name), totalGames, card: card.name, pace, live: o.watch }, join(o.logDir, 'replays'));
-    if (o.watch) {
-      const url = await ctx.spectator.listen(o.port);
-      console.log(`Watch at ${url}  (${pace} ms between moves; change with --pace)`);
-      if (o.open) openBrowser(url);
-      await sleep(2000); // give the browser a moment to connect before game 1 starts
-    }
-  }
   let gameNo = 0;
   const gamesFile = join(o.logDir, 'games.jsonl');
   for (let w = 0; w < o.walls; w++) {
@@ -271,7 +285,7 @@ async function main(): Promise<void> {
   writeFileSync(join(o.logDir, 'results.json'), JSON.stringify({ options: o, card: card.id, bots: entrants.map((e) => ({ name: e.name, command: e.command, ...e.stats })) }, null, 2));
   writeFileSync(join(o.logDir, 'summary.txt'), table + '\n');
   ctx.spectator?.endMatch({ bots: entrants.map((e) => ({ name: e.name, ...e.stats })) });
-  if (o.watch) console.log(`\nThe viewer is still up at http://localhost:${o.port}/ for replays. Press Ctrl+C to stop.`);
+  if (viewerUrl) console.log(`\nThe viewer is still up at ${viewerUrl} for replays. Press Ctrl+C to stop.`);
 }
 
 function sleep(ms: number): Promise<void> {
@@ -290,7 +304,7 @@ const MAX_RESTARTS = 3;
 /** Start (or restart) a bot program and say hello. On failure, e.crashed says why. */
 async function launch(ctx: Ctx, e: Entrant, say: (s: string) => void, restart = false): Promise<void> {
   const { o, card, rules } = ctx;
-  e.proc = new BotProcess(e.name, e.launch!, o.logDir, o.transcripts);
+  e.proc = new BotProcess(e.name, e.launch!, o.logDir, o.transcripts, (dir, line) => ctx.spectator?.pipe(e.name, dir, line));
   e.crashed = null;
   const r = await e.proc.request(helloMessage(e.nextId++, e.name, card, rules, o.timeLimit) as { id: number }, o.timeLimit * 4);
   if (!r.ok) {
@@ -312,6 +326,11 @@ function noteFailure(ctx: Ctx, e: Entrant, reason: string, detail: string, where
     e.stats.crashes++;
     const next = e.stats.crashes <= MAX_RESTARTS ? 'the builtin player finishes this game and the bot restarts next game' : 'the builtin player takes its seat for the rest of the match';
     console.error(`!! ${e.name} crashed (${detail}) at ${where}: ${next}.`);
+    ctx.spectator?.pipe(e.name, 'note', `Crashed (${detail}): ${next}.`);
+  } else if (reason === 'timeout') {
+    ctx.spectator?.pipe(e.name, 'note', `No reply ${detail.replace(/^no reply /, '')}. The built-in player moves instead.`);
+  } else if (reason !== 'crash') {
+    ctx.spectator?.pipe(e.name, 'note', detail);
   }
   ctx.log(`${e.name}: ${reason} at ${where}: ${detail}`);
 }
@@ -344,7 +363,7 @@ async function playGame(ctx: Ctx, bySeat: Entrant[], seed: string, gameNo: numbe
   const show = async (evs: GameEvent[]) => {
     if (!spec) return;
     spec.frame(gameNo, spectatorFrame(state, state.phase.name === 'ended' ? [] : pendingSeats(state), evs));
-    if (o.pace) await sleep(o.pace);
+    if (o.pace && spec.running) await sleep(o.pace); // in step mode the viewer sets the pace
   };
   spec?.startGame(gameNo, seed, names);
   await show(events);
@@ -353,6 +372,14 @@ async function playGame(ctx: Ctx, bySeat: Entrant[], seed: string, gameNo: numbe
   while (state.phase.name !== 'ended') {
     if (++actions > 5000) throw new Error(`game ${gameNo} did not finish within 5000 actions`);
     const seats = pendingSeats(state);
+    // Paused or stepping in the viewer? Wait here, before anything is sent, so no bot's clock is running.
+    if (spec)
+      await spec.gate({
+        phase: state.phase.name,
+        seats,
+        names: seats.map((s) => names[s]!),
+        program: seats.some((s) => bySeat[s]!.proc !== null && !bySeat[s]!.crashed),
+      });
     // Everyone who has to answer now decides from the same position (so simultaneous Charleston passes and
     // call-window answers can't leak through each other); then the answers are applied in seat order.
     const before = state;
@@ -387,8 +414,6 @@ async function playGame(ctx: Ctx, bySeat: Entrant[], seed: string, gameNo: numbe
 
   const result = resultJson(state.phase.result, card);
   tally(bySeat, state);
-  spec?.endGame(gameNo, result);
-  if (o.watch && o.pace) await sleep(4000); // let people take in the result before the next deal
   // gameOver to every program bot (answers are just acknowledgements)
   await Promise.all(
     bySeat.map(async (e, seat) => {
@@ -398,6 +423,8 @@ async function playGame(ctx: Ctx, bySeat: Entrant[], seed: string, gameNo: numbe
       if (!r.ok) noteFailure(ctx, e, r.reason, r.detail, `gameOver ${gameNo}`);
     }),
   );
+  spec?.endGame(gameNo, result); // after gameOver, so those messages are in this game's pipe log
+  if (spec && o.watch && o.pace && spec.running) await sleep(4000); // let people take in the result before the next deal
   return result;
 }
 
@@ -456,6 +483,7 @@ async function decide(ctx: Ctx, e: Entrant, state: GameState, seat: number, game
     ctx.log(`${e.name}: illegal move in game ${gameNo} id ${msg.id} (${msg.phase}): ${reason}  reply=${r.ok ? JSON.stringify(r.reply) : '-'}`);
     if (attempt >= o.retries) {
       e.stats.takeovers++;
+      ctx.spectator?.pipe(e.name, 'note', `Still not legal after ${o.retries} retr${o.retries === 1 ? 'y' : 'ies'}: the built-in player moves instead.`);
       return builtinMove();
     }
     r = await e.proc.request({ type: 'retry', id: msg.id, code: codeName, reason }, o.timeLimit);
