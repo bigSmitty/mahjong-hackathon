@@ -59,6 +59,29 @@ npx tsx referee/referee.ts --bot "Sir=./bots/cpp/starter_bot" --bot "Alex=python
 Other options: `--time-limit MS` (default 5000), `--retries N` (default 1), `--safety on`, `--card FILE`,
 `--fast`, `--quiet`. Run with `--help` for details.
 
+## Watching the showdown
+
+Add `--watch` to any match and the viewer opens in your browser: all four hands face up, the discards,
+a play-by-play, and live standings.
+
+```
+npx tsx referee/referee.ts --bot "Sir=./bots/cpp/starter_bot" --bot "Alex=python3 -u bots/python/starter_bot.py" --walls 5 --watch
+```
+
+- With `--watch`, the referee waits 250 ms after every move so people can follow, and holds each result on
+  screen for a few seconds. `--pace 600` slows it down; `--pace 0` runs at full speed. Bots' time limits are
+  unaffected.
+- **Follow live** keeps you on the game being played. Step back through earlier moves or click any finished
+  game to replay it. Keys: Space play/pause, ← → step (Shift for 10), Home/End, `[` `]` previous/next game,
+  `L` back to live, `H` hide or show the hands.
+- Put the browser on the TV: the tiles grow with the screen.
+- The viewer stays up after the match until you press Ctrl+C. Every game is saved, so you can browse a
+  match later: `npm run viewer -- logs/<run>` (with no folder, it opens the newest one). To save games
+  without watching, use `--replays`.
+- Other people on your network can watch too, at `http://<your computer's address>:8080/`. Change the
+  port with `--port`. Windows may ask whether Node.js can accept connections: allow it on private networks
+  if others should watch, or decline to keep the viewer to your own machine.
+
 ## Writing your bot
 
 1. Copy a starter: `bots/cpp/starter_bot.cpp` (random legal moves) or `bots/python/starter_bot.py` (a naive
@@ -93,6 +116,9 @@ referee/referee.ts     match loop, seat rotation, faults, results table
 referee/protocol.ts    engine <-> JSON translation, legal moves
 referee/botproc.ts     starting a bot program and talking to it over pipes
 referee/command.ts     turning a --bot command into a program to launch (Windows/macOS/Linux)
+referee/spectator.ts   recording every move, the viewer's web server and live updates
+referee/viewer.ts      browse a finished match's games (npm run viewer)
+viewer/index.html      the viewer page itself (no build step; fonts are served locally)
 bots/cpp/              C++ starter (uses third_party/json.hpp, nlohmann/json, MIT)
 bots/python/           Python starter (standard library only)
 setup.mjs              one-time setup for every OS

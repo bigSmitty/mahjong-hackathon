@@ -50,21 +50,48 @@ export function helloMessage(id: number, name: string, card: Card, rules: RuleOp
   };
 }
 
+/** One engine event with tile ids turned into codes. keepTo keeps the private-recipient field (spectators). */
+export function translateEvent(e: GameEvent, keepTo = false): Json {
+  const out: Json = {};
+  for (const [k, v] of Object.entries(e)) {
+    if (k === 'to' && !keepTo) continue;
+    if (k === 'tile') {
+      if (v !== -1) out.tile = code(v as number);
+    } else if (k === 'tiles') out.tiles = codes(v as number[]);
+    else if (k === 'kind') out.kind = kindCode(v as number);
+    else if (k === 'result') out.result = resultJson(v as GameResult, null);
+    else out[k] = v;
+  }
+  return out;
+}
+
 /** Engine events -> wire events (tile ids become codes; other players' draws lose their tile). */
 export function eventsForSeat(events: readonly GameEvent[], seat: number): Json[] {
-  return eventsFor(events, seat).map((e) => {
-    const out: Json = {};
-    for (const [k, v] of Object.entries(e)) {
-      if (k === 'to') continue;
-      if (k === 'tile') {
-        if (v !== -1) out.tile = code(v as number);
-      } else if (k === 'tiles') out.tiles = codes(v as number[]);
-      else if (k === 'kind') out.kind = kindCode(v as number);
-      else if (k === 'result') out.result = resultJson(v as GameResult, null);
-      else out[k] = v;
-    }
-    return out;
-  });
+  return eventsFor(events, seat).map((e) => translateEvent(e));
+}
+
+/** Everything on the table, all hands face up, for the spectator viewer. */
+export function spectatorFrame(state: GameState, actors: number[], events: readonly GameEvent[]): Json {
+  const p = state.phase;
+  let phase: Json;
+  switch (p.name) {
+    case 'charleston': phase = { name: 'charleston', pass: p.pass, passName: PASS_NAMES[p.pass] }; break;
+    case 'turn': phase = { name: 'turn', seat: p.seat, source: p.source }; break;
+    case 'callWindow': phase = { name: 'call', tile: code(p.tile), from: p.discarder }; break;
+    default: phase = { name: p.name };
+  }
+  return {
+    phase,
+    actors,
+    wall: state.wall.length,
+    seats: state.players.map((pl) => ({
+      hand: codes(pl.hand),
+      exposures: pl.exposures.map((e) => ({ tiles: codes(e.tiles), locked: e.locked })),
+      dead: pl.dead ? pl.dead.message : null,
+    })),
+    floor: state.floor.map((f) => [f.seat, code(f.tile)]),
+    events: events.map((e) => translateEvent(e, true)),
+  };
 }
 
 export function decideMessage(state: GameState, seat: number, id: number, game: number, names: readonly string[], events: Json[]): Json {

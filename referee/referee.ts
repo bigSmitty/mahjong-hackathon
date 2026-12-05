@@ -20,7 +20,8 @@ import { botConfig } from '../vendor/engine/src/bots/config';
 import type { Action, GameEvent, GameState } from '../vendor/engine/src/engine/state';
 import { BotProcess } from './botproc';
 import { resolveCommand, type Launch } from './command';
-import { decideMessage, eventsForSeat, helloMessage, resultJson, toAction } from './protocol';
+import { Spectator, openBrowser } from './spectator';
+import { decideMessage, eventsForSeat, helloMessage, resultJson, spectatorFrame, toAction } from './protocol';
 
 // ---------------------------------------------------------------------------------------------
 // Options
@@ -42,6 +43,12 @@ const HELP = `Usage: npx tsx referee/referee.ts [options]
                        as at a real table, and the hand goes dead.
   --logs DIR           Where logs go (default logs/<date-time>).
   --transcripts        Save every message to and from each bot (<name>.in.jsonl / <name>.out.jsonl).
+  --watch              Open the viewer in your browser and watch the games live (all hands face up).
+                       Games are also saved for replay: npx tsx referee/viewer.ts logs/<run>
+  --pace MS            Pause after every move so people can follow (default 250 with --watch, else 0).
+  --port N             Port for the viewer (default 8080).
+  --no-open            With --watch: don't open a browser, just print the address.
+  --replays            Save every game for the viewer without watching live.
   --fast               Skip the engine's self-checks after every move.
   --quiet              Only print the final table.
 `;
@@ -58,6 +65,11 @@ interface Options {
   transcripts: boolean;
   check: boolean;
   quiet: boolean;
+  watch: boolean;
+  pace: number | null;
+  port: number;
+  open: boolean;
+  replays: boolean;
 }
 
 function parseArgs(argv: string[]): Options {
@@ -76,6 +88,11 @@ function parseArgs(argv: string[]): Options {
     transcripts: false,
     check: true,
     quiet: false,
+    watch: false,
+    pace: null,
+    port: 8080,
+    open: true,
+    replays: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
@@ -107,6 +124,11 @@ function parseArgs(argv: string[]): Options {
       case '--transcripts': o.transcripts = true; break;
       case '--fast': o.check = false; break;
       case '--quiet': o.quiet = true; break;
+      case '--watch': o.watch = true; break;
+      case '--pace': o.pace = num(next()); break;
+      case '--port': o.port = num(next()); break;
+      case '--no-open': o.open = false; break;
+      case '--replays': o.replays = true; break;
       case '--help': case '-h': console.log(HELP); process.exit(0);
       default: fail(`Unknown option "${a}" (see --help)`);
     }
@@ -172,6 +194,7 @@ interface Ctx {
   card: Card;
   rules: RuleOptions;
   log: (line: string) => void;
+  spectator?: Spectator;
 }
 
 async function main(): Promise<void> {
@@ -210,6 +233,17 @@ async function main(): Promise<void> {
   }
 
   const totalGames = o.walls * 4;
+  if (o.watch || o.replays) {
+    const pace = o.pace ?? (o.watch ? 250 : 0);
+    o.pace = pace;
+    ctx.spectator = new Spectator({ bots: entrants.map((e) => e.name), totalGames, card: card.name, pace, live: o.watch }, join(o.logDir, 'replays'));
+    if (o.watch) {
+      const url = await ctx.spectator.listen(o.port);
+      console.log(`Watch at ${url}  (${pace} ms between moves; change with --pace)`);
+      if (o.open) openBrowser(url);
+      await sleep(2000); // give the browser a moment to connect before game 1 starts
+    }
+  }
   let gameNo = 0;
   const gamesFile = join(o.logDir, 'games.jsonl');
   for (let w = 0; w < o.walls; w++) {
@@ -236,6 +270,12 @@ async function main(): Promise<void> {
     console.log('Takeovers are moves the builtin player made for a bot (after an illegal move, timeout or crash); they count toward that bot\'s results.');
   writeFileSync(join(o.logDir, 'results.json'), JSON.stringify({ options: o, card: card.id, bots: entrants.map((e) => ({ name: e.name, command: e.command, ...e.stats })) }, null, 2));
   writeFileSync(join(o.logDir, 'summary.txt'), table + '\n');
+  ctx.spectator?.endMatch({ bots: entrants.map((e) => ({ name: e.name, ...e.stats })) });
+  if (o.watch) console.log(`\nThe viewer is still up at http://localhost:${o.port}/ for replays. Press Ctrl+C to stop.`);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
 }
 
 function describe(result: ReturnType<typeof resultJson>, bySeat: Entrant[]): string {
@@ -299,6 +339,15 @@ async function playGame(ctx: Ctx, bySeat: Entrant[], seed: string, gameNo: numbe
   bySeat.forEach((e, s) => {
     e.stand = createBot(botConfig(e.builtinLevel ?? 2), `${seed}:${s}:${e.name}`);
   });
+  // Spectators see every move with all hands face up (and, with --pace, at a followable speed).
+  const spec = ctx.spectator;
+  const show = async (evs: GameEvent[]) => {
+    if (!spec) return;
+    spec.frame(gameNo, spectatorFrame(state, state.phase.name === 'ended' ? [] : pendingSeats(state), evs));
+    if (o.pace) await sleep(o.pace);
+  };
+  spec?.startGame(gameNo, seed, names);
+  await show(events);
 
   let actions = 0;
   while (state.phase.name !== 'ended') {
@@ -327,6 +376,7 @@ async function playGame(ctx: Ctx, bySeat: Entrant[], seed: string, gameNo: numbe
         const problems = checkInvariants(state);
         if (problems.length > 0) throw new Error(`engine self-check failed in game ${gameNo}: ${problems.join('; ')}`);
       }
+      await show(r.events);
       if (state.phase.name === 'ended') break;
     }
   }
@@ -337,6 +387,8 @@ async function playGame(ctx: Ctx, bySeat: Entrant[], seed: string, gameNo: numbe
 
   const result = resultJson(state.phase.result, card);
   tally(bySeat, state);
+  spec?.endGame(gameNo, result);
+  if (o.watch && o.pace) await sleep(4000); // let people take in the result before the next deal
   // gameOver to every program bot (answers are just acknowledgements)
   await Promise.all(
     bySeat.map(async (e, seat) => {
