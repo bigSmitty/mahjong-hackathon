@@ -1,0 +1,15 @@
+{
+  "name": "mahjong-hackathon",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Referee and starter bots for an American Mahjong bot tournament",
+  "type": "module",
+  "scripts": {
+    "setup": "node setup.mjs",
+    "demo": "node scripts/demo.mjs",
+    "referee": "tsx referee/referee.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0"
+  }
+}

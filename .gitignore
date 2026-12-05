@@ -1,0 +1,11 @@
+node_modules/
+vendor/
+logs/
+bots/cpp/starter_bot
+bots/cpp/*.exe
+bots/cpp/*.obj
+__pycache__/
+
+# The real NMJL card is copyrighted: keep your typed-in copy out of any repo.
+cards/*
+!cards/README.md
