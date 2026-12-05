@@ -1,0 +1,69 @@
+card: nmjl-2026
+name: NMJL 2026 Card
+year: 2026
+source: user-supplied
+
+2026              | 25 | X | 222g 000 2222r 6666r   | opt: dragon=literal 
+2026              | 25 | X | 2026g DDDg 2222r DDDr  | or: 2026g DDDg 6666r DDDr | opt: dragon=matching
+2026              | 25 | X | FFF 2026g 222r 6666b   
+2026              | 30 | X | 22g 00 222r 666r NEWS   
+
+2468		  | 25 | X | 222b 444b 6666b 8888b  | or: 222g 444g 6666r 8888r
+2468 	          | 30 | X | FF 2222g 44r 66r 8888g  
+2468		  | 30 | X | EE 22g 444g 666g 88g WW
+2468		  | 25 | X | 2222g DDDg 8888r DDDr  | opt: dragon=matching
+2468		  | 25 | X | FFF 22b 44b 666b 8888b  
+2468		  | 25 | X | 2468g {x}{x}{x}{x}r Dr {x}{x}{x}{x}b Db | opt: x=2,4,6,8 dragon=matching
+2468		  | 30 | X | FFF 2468g FFF {x}{x}{x}{x}r | opt: x=2,4,6,8
+2468		  | 30 | C | FF 246g 888g 246r 888r 
+
+Any Like Numbers  | 30 | X | 1111g FFFFFF 1111r     | opt: slide
+Any Like Numbers  | 25 | X | 1111g Dg 111r Dr 1111b Db| opt: slide dragon=matching
+Any Like Numbers  | 25 | X | FF 1111g 11r 1111b DDg  | opt: slide dragon=any
+
+Winds-Dragons | 25 | X | NNNN EEE WWW SSSS | or: NNN EEEE WWWW SSS
+Winds-Dragons | 25 | X | 1234g DDDg DDDr DDDDb | or: 1234g DDDr DDDb DDDDg | opt: slide
+Winds-Dragons | 25 | X | NNN 1111g 1111r SSS | opt: slide2
+Winds-Dragons | 25 | X | EEE 2222g 2222r WWW | opt: slide2
+Winds-Dragons | 25 | X | FFF NNNN FFF DDDDg | opt: wind=any dragon=any
+Winds-Dragons | 25 | X | 1r N 2r EE 3r WWW 4r SSSS
+Winds-Dragons | 25 | X | FF NNNN SSSS DDg DDr | or: FF EEEE WWWW DDg DDr
+Winds-Dragons | 30 | C | NN EEE 2026g WWW SS
+
+369 | 25 | X | 333g 666g 6666r 9999r | or: 333g 666g 6666r 9999b
+369 | 25 | X | 33g 66g 333r 666r 9999b
+369 | 25 | X | FFF 33g 666g 99g DDDDg | or: FFF 33g 666g 99g DDDDr
+369 | 30 | X | 33g 66g 666r 999r NEWS
+369 | 25 | X | FF 33g 6g 9g 3333r 3333b | or: FF 3g 66g 9g 6666r 6666b | or: FF 3g 6g 99g 9999r 9999b
+369 | 30 | C | FF 333g 666g 999g 369r
+
+Singles and Pairs | 50 | C | NN EE WW SS 1g Dg 1r Dr 1b Db | opt: slide
+Singles and Pairs | 50 | C | 2g 4g 66g 88g 2r 4r 66r 88r 88b
+Singles and Pairs | 50 | C | FF 33g 6g 9g 3r 66r 9r 3b 6b 99b
+Singles and Pairs | 50 | C | 11g 22g 33g 44g 55g 66g 77g | opt: slide
+Singles and Pairs | 50 | C | 11g 357g 99g 11r 357r 99r
+Singles and Pairs | 75 | C | FF 2026g 2026b 2026r
+
+quints | 40 | X | 11111g 1111r 11111b | opt: slide
+quints | 45 | X | FF 11111b 22b 33333b | opt: slide
+quints | 40 | X | {x}{x}{x}{x}{x}g {y}{y}{y}{y}{y}g DDDDr | opt: dragon=opposite
+
+consecutive run | 25 | X | 11b 222b 33b 444b 5555b | or: 55b 666b 77b 888b 9999b
+consecutive run | 25 | X | FFF 1111b 234b 5555b | or: FFF 1111g 234r 5555g | opt: slide
+consecutive run | 25 | X | 11g 22g 111r 222r 3333b | opt: slide
+consecutive run | 25 | X | 111b 222b 3333b 4444b | or: 111g 222g 3333r 4444r | opt: slide
+consecutive run | 25 | X | FFF 11b 22b 333b DDDDb | or: FFF 11g 22r 333g DDDDr | opt: slide dragon=matching
+consecutive run | 30 | X | 1111b FFFFFF 2222b | opt: slide
+consecutive run | 25 | X | FF 1111b 2222b 3333b | or: FF 1111g 2222r 3333b | opt: slide
+consecutive run | 35 | C | 1g 22g 333g 1r 22r 333r 44b | opt: slide
+
+13579 | 25 | X | 11b 333b 55b 777b 9999b | or: 11g 333g 55r 777r 9999b
+13579 | 25 | X | 111g 333g 3333r 5555r | or: 555g 777g 7777r 9999r
+13579 | 30 | X | NN 1111b 33b 5555b SS | or: NN 5555b 77b 9999b SS
+13579 | 25 | X | {x}13579g {x}{x}{x}{x}r {x}{x}{x}{x}b | opt: x=1,3,5,7,9 numfree=x
+13579 | 25 | X | FFF 11b 33b 555b DDDDb | or: FFF 55b 77b 999b DDDDb
+13579 | 25 | X | 11g 33g 111r 333r 5555b | or: 55g 77g 555r 777r 9999b
+13579 | 30 | X | 1111b 33b 55b 77b 9999b | or: 1111g 33r 55r 77r 9999g
+13579 | 35 | C | FF 11g 33g 55g 111r 111b | or: FF 55g 77g 99g 555r 555b
+13579 | 30 | C | FF 135g 777g 999g DDDr
+
